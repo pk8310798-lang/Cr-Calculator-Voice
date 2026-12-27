@@ -14,16 +14,21 @@ import java.util.Locale
 
 class KgGramActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
-    private var isRupeeToGram = true
+    private lateinit var etRate1: EditText
+    private lateinit var etRupeeInput: EditText
+    private lateinit var btnCalcGram: Button
+    private lateinit var tvGramResult: TextView
+
+    private lateinit var etRate2: EditText
+    private lateinit var etGramInput: EditText
+    private lateinit var btnCalcRupee: Button
+    private lateinit var tvRupeeResult: TextView
+
+    private lateinit var btnBack: Button
+    private lateinit var btnVoiceKg: Button
+
     private var tts: TextToSpeech? = null
     private val VOICE_REQUEST_CODE = 200
-
-    private lateinit var etRatePerKg: EditText
-    private lateinit var etInputValue: EditText
-    private lateinit var tvInputLabel: TextView
-    private lateinit var tvKgResult: TextView
-    private lateinit var btnModeRupeeToGram: Button
-    private lateinit var btnModeGramToRupee: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,40 +36,69 @@ class KgGramActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
 
-        val btnBack = findViewById<Button>(R.id.btnBack)
-        btnModeRupeeToGram = findViewById(R.id.btnModeRupeeToGram)
-        btnModeGramToRupee = findViewById(R.id.btnModeGramToRupee)
-        etRatePerKg = findViewById(R.id.etRatePerKg)
-        etInputValue = findViewById(R.id.etInputValue)
-        tvInputLabel = findViewById(R.id.tvInputLabel)
-        tvKgResult = findViewById(R.id.tvKgResult)
-        val btnCalculateKg = findViewById<Button>(R.id.btnCalculateKg)
-        val btnVoiceKg = findViewById<Button>(R.id.btnVoiceKg)
+        etRate1 = findViewById(R.id.etRate1)
+        etRupeeInput = findViewById(R.id.etRupeeInput)
+        btnCalcGram = findViewById(R.id.btnCalcGram)
+        tvGramResult = findViewById(R.id.tvGramResult)
+
+        etRate2 = findViewById(R.id.etRate2)
+        etGramInput = findViewById(R.id.etGramInput)
+        btnCalcRupee = findViewById(R.id.btnCalcRupee)
+        tvRupeeResult = findViewById(R.id.tvRupeeResult)
+
+        btnBack = findViewById(R.id.btnBack)
+        btnVoiceKg = findViewById(R.id.btnVoiceKg)
 
         btnBack.setOnClickListener {
             finish()
         }
 
-        btnModeRupeeToGram.setOnClickListener {
-            isRupeeToGram = true
-            btnModeRupeeToGram.setBackgroundColor(0xFF26A69A.toInt())
-            btnModeGramToRupee.setBackgroundColor(0xFF334155.toInt())
-            tvInputLabel.text = "Kitne Rupaye (₹) ka lena hai:"
-            etInputValue.hint = "Jaise: 50"
-            tvKgResult.text = "0"
+        // Card 1: Rupaye Se Gram
+        btnCalcGram.setOnClickListener {
+            val rateStr = etRate1.text.toString().trim()
+            val rupeeStr = etRupeeInput.text.toString().trim()
+
+            if (rateStr.isEmpty() || rupeeStr.isEmpty()) {
+                Toast.makeText(this, "1kg ka daam aur rupaye dono dalein", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val rate = rateStr.toDoubleOrNull() ?: 0.0
+            val rupee = rupeeStr.toDoubleOrNull() ?: 0.0
+
+            if (rate <= 0) {
+                Toast.makeText(this, "Sahi rate dalein", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val grams = (rupee / rate) * 1000.0
+            val resultText = String.format(Locale.US, "%.0f gram", grams)
+            tvGramResult.text = resultText
+            speak("$rupee rupaye mein $resultText milega")
         }
 
-        btnModeGramToRupee.setOnClickListener {
-            isRupeeToGram = false
-            btnModeGramToRupee.setBackgroundColor(0xFF26A69A.toInt())
-            btnModeRupeeToGram.setBackgroundColor(0xFF334155.toInt())
-            tvInputLabel.text = "Kitna Gram (g) chahiye:"
-            etInputValue.hint = "Jaise: 250"
-            tvKgResult.text = "0"
-        }
+        // Card 2: Gram Se Rupaye
+        btnCalcRupee.setOnClickListener {
+            val rateStr = etRate2.text.toString().trim()
+            val gramStr = etGramInput.text.toString().trim()
 
-        btnCalculateKg.setOnClickListener {
-            calculateResult()
+            if (rateStr.isEmpty() || gramStr.isEmpty()) {
+                Toast.makeText(this, "1kg ka daam aur gram dono dalein", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val rate = rateStr.toDoubleOrNull() ?: 0.0
+            val gram = gramStr.toDoubleOrNull() ?: 0.0
+
+            if (rate <= 0) {
+                Toast.makeText(this, "Sahi rate dalein", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val rupees = (rate / 1000.0) * gram
+            val resultText = String.format(Locale.US, "%.2f ₹", rupees)
+            tvRupeeResult.text = resultText
+            speak("$gram gram ka daam ${String.format(Locale.US, "%.2f", rupees)} rupaye hoga")
         }
 
         btnVoiceKg.setOnClickListener {
@@ -72,51 +106,15 @@ class KgGramActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun calculateResult() {
-        val rateText = etRatePerKg.text.toString().trim()
-        val inputText = etInputValue.text.toString().trim()
-
-        if (rateText.isEmpty() || inputText.isEmpty()) {
-            Toast.makeText(this, "Kripya rate aur value dono bharein", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val ratePerKg = rateText.toDoubleOrNull()
-        val inputVal = inputText.toDoubleOrNull()
-
-        if (ratePerKg == null || ratePerKg <= 0 || inputVal == null) {
-            Toast.makeText(this, "Sahi number daalein", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        if (isRupeeToGram) {
-            val grams = (inputVal / ratePerKg) * 1000.0
-            val resultStr = if (grams >= 1000) {
-                val kg = grams / 1000.0
-                String.format("%.2f KG (%.0f g)", kg, grams)
-            } else {
-                String.format("%.0f Gram", grams)
-            }
-            tvKgResult.text = resultStr
-            speakOut("$inputVal rupaye mein $resultStr milega")
-        } else {
-            val rupees = (ratePerKg / 1000.0) * inputVal
-            val resultStr = String.format("₹ %.2f", rupees)
-            tvKgResult.text = resultStr
-            speakOut("$inputVal gram ka daam ${String.format("%.2f", rupees)} rupaye hoga")
-        }
-    }
-
     private fun startVoiceInput() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Jaise: 400 rupaye kilo 50 rupaye ka")
-        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Bolkar number batayein...")
         try {
             startActivityForResult(intent, VOICE_REQUEST_CODE)
         } catch (e: Exception) {
-            Toast.makeText(this, "Voice input support nahi hai", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Voice input available nahi hai", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -124,15 +122,16 @@ class KgGramActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == VOICE_REQUEST_CODE && resultCode == Activity.RESULT_OK && data != null) {
             val results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val spokenText = results?.get(0) ?: return
-            val numbers = Regex("\\d+(\\.\\d+)?").findAll(spokenText).map { it.value }.toList()
-            if (numbers.size >= 2) {
-                etRatePerKg.setText(numbers[0])
-                etInputValue.setText(numbers[1])
-                calculateResult()
-            } else if (numbers.size == 1) {
-                etInputValue.setText(numbers[0])
-                calculateResult()
+            val spokenText = results?.get(0) ?: ""
+            val digits = spokenText.replace(Regex("[^0-9.]"), "")
+            if (digits.isNotEmpty()) {
+                when {
+                    etRate1.hasFocus() -> etRate1.setText(digits)
+                    etRupeeInput.hasFocus() -> etRupeeInput.setText(digits)
+                    etRate2.hasFocus() -> etRate2.setText(digits)
+                    etGramInput.hasFocus() -> etGramInput.setText(digits)
+                    else -> etRate1.setText(digits)
+                }
             }
         }
     }
@@ -143,7 +142,7 @@ class KgGramActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun speakOut(text: String) {
+    private fun speak(text: String) {
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
     }
 
