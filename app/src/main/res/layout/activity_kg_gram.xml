@@ -9,145 +9,173 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
-        <!-- Back Button -->
-        <Button
-            android:id="@+id/btnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:backgroundTint="#334155"
-            android:text="← Back"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="16dp" />
-
-        <!-- Title -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="KG / Gram Calculator"
-            android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="20dp" />
-
-        <!-- Mode Buttons -->
+        <!-- Top Bar: Back & Title -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:layout_marginBottom="20dp">
+            android:layout_marginBottom="16dp">
 
             <Button
-                android:id="@+id/btnModeRupeeToGram"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:backgroundTint="#26A69A"
-                android:text="₹ se Gram"
-                android:textColor="#FFFFFF" />
-
-            <Button
-                android:id="@+id/btnModeGramToRupee"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
+                android:id="@+id/btnBack"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
                 android:backgroundTint="#334155"
-                android:text="Gram se ₹"
+                android:text="← Back"
                 android:textColor="#FFFFFF" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="KG / Gram Hisab"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnVoiceKg"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:backgroundTint="#334155"
+                android:text="🎤"
+                android:textSize="18sp" />
         </LinearLayout>
 
-        <!-- Rate per KG -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="1 KG ka Rate (₹):"
-            android:textColor="#B0BEC5"
-            android:textSize="14sp"
-            android:layout_marginBottom="4dp" />
-
-        <EditText
-            android:id="@+id/etRatePerKg"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="#33FFFFFF"
-            android:hint="Jaise: 400"
-            android:inputType="numberDecimal"
-            android:paddingHorizontal="14dp"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#80FFFFFF"
-            android:textSize="18sp"
-            android:layout_marginBottom="14dp" />
-
-        <!-- Input Value -->
-        <TextView
-            android:id="@+id/tvInputLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Kitne Rupaye (₹) ka lena hai:"
-            android:textColor="#B0BEC5"
-            android:textSize="14sp"
-            android:layout_marginBottom="4dp" />
-
-        <EditText
-            android:id="@+id/etInputValue"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="#33FFFFFF"
-            android:hint="Jaise: 50"
-            android:inputType="numberDecimal"
-            android:paddingHorizontal="14dp"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#80FFFFFF"
-            android:textSize="18sp"
-            android:layout_marginBottom="18dp" />
-
-        <!-- Hisab Nikalo Button -->
-        <Button
-            android:id="@+id/btnCalculateKg"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:backgroundTint="#26A69A"
-            android:text="Hisab Nikalo"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
-
-        <!-- Voice Button -->
-        <Button
-            android:id="@+id/btnVoiceKg"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:backgroundTint="#334155"
-            android:text="🎤 Bolkar Hisab Karein"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:layout_marginBottom="20dp" />
-
-        <!-- Result Display -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Result:"
-            android:textColor="#B0BEC5"
-            android:textSize="14sp"
-            android:layout_marginBottom="4dp" />
-
-        <TextView
-            android:id="@+id/tvKgResult"
+        <!-- CARD 1: Rupaye Se Gram -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#22FFFFFF"
-            android:gravity="center"
+            android:background="#1E293B"
+            android:orientation="vertical"
             android:padding="16dp"
-            android:text="0"
-            android:textColor="#4DD0E1"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:layout_marginBottom="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚖️ Rupaye Se Gram"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <EditText
+                android:id="@+id/etRate1"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="#334155"
+                android:hint="1kg ka Daam ₹"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="14dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="16sp"
+                android:layout_marginBottom="10dp" />
+
+            <EditText
+                android:id="@+id/etRupeeInput"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="#334155"
+                android:hint="Kitne ₹ ka?"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="14dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="16sp"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnCalcGram"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:backgroundTint="#EA580C"
+                android:text="Kitna Gram?"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvGramResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:paddingTop="10dp"
+                android:text="-- gram"
+                android:textColor="#22C55E"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- CARD 2: Gram Se Rupaye -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#1E293B"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚖️ Gram Se Rupaye"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <EditText
+                android:id="@+id/etRate2"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="#334155"
+                android:hint="1kg ka Daam ₹"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="14dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="16sp"
+                android:layout_marginBottom="10dp" />
+
+            <EditText
+                android:id="@+id/etGramInput"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="#334155"
+                android:hint="Kitna gram?"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="14dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="16sp"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnCalcRupee"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:backgroundTint="#16A34A"
+                android:text="Kitne Rupaye?"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvRupeeResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:paddingTop="10dp"
+                android:text="-- ₹"
+                android:textColor="#22C55E"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
