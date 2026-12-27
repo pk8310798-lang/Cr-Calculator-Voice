@@ -1,70 +1,27 @@
 package com.sanatan.voicecalc
 
+import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import java.util.Locale
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
+    private lateinit var tvDisplay: TextView
     private lateinit var tvExpression: TextView
-    private lateinit var tvResult: TextView
-    private lateinit var etKgRate: EditText
-    private lateinit var etGrams: EditText
-    private lateinit var ivBgPhoto: ImageView
-    private lateinit var seekBrightness: SeekBar
-    private lateinit var seekBlur: SeekBar
+    private var tts: TextToSpeech? = null
+    private val VOICE_REQUEST_CODE = 100
 
-    private lateinit var tts: TextToSpeech
-    private var isTtsReady = false
-
-    private var currentExpression = ""
-    private var colorIndex = 0
-    private val buttonColors = listOf(
-        "#263238", // Default Dark Blue-Grey
-        "#1E88E5", // Royal Blue
-        "#8E24AA", // Purple
-        "#00897B", // Teal
-        "#D81B60", // Pink
-        "#5D4037"  // Brown
-    )
-
-    private val pickImageLauncher =
-        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            if (uri != null) {
-                ivBgPhoto.setImageURI(uri)
-                ivBgPhoto.alpha = seekBrightness.progress / 100f
-                applyBlur(seekBlur.progress)
-                speak("Background photo set ho gaya")
-            }
-        }
-
-    private val voiceLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) {
-                val spokenText = result.data
-                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                    ?.firstOrNull()
-                if (!spokenText.isNullOrBlank()) {
-                    handleVoiceCommand(spokenText)
-                }
-            }
-        }
+    private var currentInput = ""
+    private var operator = ""
+    private var firstNumber = 0.0
+    private var isNewOp = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,137 +29,109 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
 
+        tvDisplay = findViewById(R.id.tvDisplay)
         tvExpression = findViewById(R.id.tvExpression)
-        tvResult = findViewById(R.id.tvResult)
-        etKgRate = findViewById(R.id.etKgRate)
-        etGrams = findViewById(R.id.etGrams)
-        ivBgPhoto = findViewById(R.id.ivBgPhoto)
-        seekBrightness = findViewById(R.id.seekBrightness)
-        seekBlur = findViewById(R.id.seekBlur)
 
-        val numberButtons = listOf(
+        // KG / Gram Page kholne wala button
+        val btnKgGram = findViewById<Button>(R.id.btnKgGram)
+        btnKgGram.setOnClickListener {
+            val intent = Intent(this, KgGramActivity::class.java)
+            startActivity(intent)
+        }
+
+        // Voice (Mic) Button
+        val btnMic = findViewById<Button>(R.id.btnMic)
+        btnMic.setOnClickListener {
+            startVoiceInput()
+        }
+
+        // Number Buttons (0-9)
+        val numberIds = listOf(
             R.id.btn0, R.id.btn1, R.id.btn2, R.id.btn3, R.id.btn4,
             R.id.btn5, R.id.btn6, R.id.btn7, R.id.btn8, R.id.btn9
         )
-
-        for (id in numberButtons) {
-            val btn = findViewById<Button>(id)
-            btn.setOnClickListener {
-                currentExpression += btn.text.toString()
-                tvExpression.text = currentExpression
+        for (id in numberIds) {
+            findViewById<Button>(id)?.setOnClickListener { view ->
+                val b = view as Button
+                if (isNewOp) {
+                    currentInput = ""
+                    isNewOp = false
+                }
+                currentInput += b.text
+                tvDisplay.text = currentInput
             }
         }
 
-        findViewById<Button>(R.id.btnDot).setOnClickListener {
-            currentExpression += "."
-            tvExpression.text = currentExpression
-        }
-        findViewById<Button>(R.id.btnAdd).setOnClickListener { appendOperator("+") }
-        findViewById<Button>(R.id.btnSub).setOnClickListener { appendOperator("-") }
-        findViewById<Button>(R.id.btnMul).setOnClickListener { appendOperator("*") }
-        findViewById<Button>(R.id.btnDiv).setOnClickListener { appendOperator("/") }
-
-        findViewById<Button>(R.id.btnClear).setOnClickListener {
-            currentExpression = ""
-            tvExpression.text = "0"
-            tvResult.text = "0"
+        // Dot Button
+        findViewById<Button>(R.id.btnDot)?.setOnClickListener {
+            if (isNewOp) {
+                currentInput = "0."
+                isNewOp = false
+            } else if (!currentInput.contains(".")) {
+                currentInput += "."
+            }
+            tvDisplay.text = currentInput
         }
 
-        findViewById<Button>(R.id.btnBack).setOnClickListener {
-            if (currentExpression.isNotEmpty()) {
-                currentExpression = currentExpression.dropLast(1)
-                tvExpression.text = if (currentExpression.isEmpty()) "0" else currentExpression
+        // Clear (AC) Button
+        findViewById<Button>(R.id.btnClear)?.setOnClickListener {
+            currentInput = ""
+            operator = ""
+            firstNumber = 0.0
+            isNewOp = true
+            tvDisplay.text = "0"
+            tvExpression.text = ""
+        }
+
+        // Backspace Button
+        findViewById<Button>(R.id.btnBackspace)?.setOnClickListener {
+            if (currentInput.isNotEmpty()) {
+                currentInput = currentInput.dropLast(1)
+                tvDisplay.text = if (currentInput.isEmpty()) "0" else currentInput
             }
         }
 
-        findViewById<Button>(R.id.btnEqual).setOnClickListener {
-            calculateAndShow()
-        }
-
-        findViewById<Button>(R.id.btnCalcWeight).setOnClickListener {
-            val rate = etKgRate.text.toString().toDoubleOrNull()
-            val grams = etGrams.text.toString().toDoubleOrNull()
-            if (rate != null && grams != null) {
-                val price = (rate / 1000.0) * grams
-                val formatted = formatNumber(price)
-                tvExpression.text = "${formatNumber(rate)}/kg × ${formatNumber(grams)}g"
-                tvResult.text = "₹$formatted"
-                speak("${formatNumber(grams)} gram ka $formatted rupaye hoga")
-            } else {
-                Toast.makeText(this, "Rate aur Grams daalein", Toast.LENGTH_SHORT).show()
+        // Operator Buttons
+        val opButtons = mapOf(
+            R.id.btnAdd to "+",
+            R.id.btnSub to "-",
+            R.id.btnMul to "×",
+            R.id.btnDiv to "÷"
+        )
+        for ((id, opSymbol) in opButtons) {
+            findViewById<Button>(id)?.setOnClickListener {
+                if (currentInput.isNotEmpty()) {
+                    firstNumber = currentInput.toDoubleOrNull() ?: 0.0
+                    operator = opSymbol
+                    tvExpression.text = "$currentInput $operator"
+                    isNewOp = true
+                }
             }
         }
 
-        findViewById<Button>(R.id.btnChangeColor).setOnClickListener {
-            colorIndex = (colorIndex + 1) % buttonColors.size
-            val newColor = Color.parseColor(buttonColors[colorIndex])
-            for (id in numberButtons) {
-                findViewById<Button>(id).backgroundTintList = ColorStateList.valueOf(newColor)
+        // Equal (=) Button
+        findViewById<Button>(R.id.btnEquals)?.setOnClickListener {
+            if (operator.isNotEmpty() && currentInput.isNotEmpty()) {
+                val secondNumber = currentInput.toDoubleOrNull() ?: 0.0
+                val result = when (operator) {
+                    "+" -> firstNumber + secondNumber
+                    "-" -> firstNumber - secondNumber
+                    "×" -> firstNumber * secondNumber
+                    "÷" -> if (secondNumber != 0.0) firstNumber / secondNumber else 0.0
+                    else -> secondNumber
+                }
+                val resultStr = if (result % 1.0 == 0.0) {
+                    result.toLong().toString()
+                } else {
+                    String.format("%.2f", result)
+                }
+                tvExpression.text = "$firstNumber $operator $secondNumber ="
+                tvDisplay.text = resultStr
+                currentInput = resultStr
+                operator = ""
+                isNewOp = true
+                speakOut("Jawab hai $resultStr")
             }
-        }
-
-        findViewById<Button>(R.id.btnPickPhoto).setOnClickListener {
-            pickImageLauncher.launch("image/*")
-        }
-
-        seekBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                ivBgPhoto.alpha = progress / 100f
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
-        seekBlur.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                applyBlur(progress)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
-        findViewById<Button>(R.id.btnVoice).setOnClickListener {
-            startVoiceInput()
-        }
-    }
-
-    private fun applyBlur(radius: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (radius > 0) {
-                ivBgPhoto.setRenderEffect(
-                    RenderEffect.createBlurEffect(
-                        radius.toFloat(),
-                        radius.toFloat(),
-                        Shader.TileMode.CLAMP
-                    )
-                )
-            } else {
-                ivBgPhoto.setRenderEffect(null)
-            }
-        }
-    }
-
-    private fun appendOperator(op: String) {
-        if (currentExpression.isNotEmpty()) {
-            val last = currentExpression.last()
-            if (last in listOf('+', '-', '*', '/')) {
-                currentExpression = currentExpression.dropLast(1) + op
-            } else {
-                currentExpression += op
-            }
-            tvExpression.text = currentExpression
-        }
-    }
-
-    private fun calculateAndShow() {
-        try {
-            val result = evalSimple(currentExpression)
-            val formatted = formatNumber(result)
-            tvResult.text = formatted
-            speak("Total $formatted")
-        } catch (e: Exception) {
-            tvResult.text = "Error"
-            speak("Kuch galat hai")
         }
     }
 
@@ -210,155 +139,56 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Boliye...")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Boliye, jaise: 50 plus 20")
         }
         try {
-            voiceLauncher.launch(intent)
+            startActivityForResult(intent, VOICE_REQUEST_CODE)
         } catch (e: Exception) {
             Toast.makeText(this, "Voice input support nahi hai", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun handleVoiceCommand(spoken: String) {
-        val lower = spoken.lowercase(Locale.getDefault())
-        tvExpression.text = spoken
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VOICE_REQUEST_CODE && resultCode == Activity.RESULT_OK && data != null) {
+            val results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spokenText = results?.get(0) ?: return
+            tvExpression.text = spokenText
 
-        val numbers = Regex("""\d+(\.\d+)?""").findAll(lower)
-            .mapNotNull { it.value.toDoubleOrNull() }
-            .toList()
-
-        // Weight/Gram voice calculation: e.g. "300 kg hai 40 rupees ka kitna gram hoga"
-        if (numbers.size >= 2 && (lower.contains("kg") || lower.contains("kilo") || lower.contains("gram"))) {
-            val ratePerKg = numbers[0]
-            val secondVal = numbers[1]
-
-            if (lower.contains("kitna gram") || lower.contains("rupaye ka") || lower.contains("rupees ka") || lower.contains("rs ka")) {
-                val grams = (secondVal / ratePerKg) * 1000.0
-                val gText = formatNumber(grams)
-                tvResult.text = "$gText g"
-                speak("${formatNumber(secondVal)} rupaye ka $gText gram hoga")
-                return
-            } else if (lower.contains("kitna paisa") || lower.contains("kitne rupaye") || lower.contains("kitna rupaya") || lower.contains("ka kitna")) {
-                val price = (ratePerKg / 1000.0) * secondVal
-                val pText = formatNumber(price)
-                tvResult.text = "₹$pText"
-                speak("${formatNumber(secondVal)} gram ka $pText rupaye hoga")
-                return
-            }
-        }
-
-        // Normal voice arithmetic
-        val expr = lower
-            .replace("plus", "+")
-            .replace("jod", "+")
-            .replace("aur", "+")
-            .replace("minus", "-")
-            .replace("ghata", "-")
-            .replace("into", "*")
-            .replace("multiply", "*")
-            .replace("guna", "*")
-            .replace("divide", "/")
-            .replace("bhaag", "/")
-            .replace("by", "/")
-            .replace("x", "*")
-            .replace("×", "*")
-            .replace("÷", "/")
-            .replace(Regex("[^0-9.+\\-*/]"), "")
-
-        if (expr.isNotEmpty()) {
-            currentExpression = expr
-            calculateAndShow()
-        } else {
-            speak("Samajh nahi aaya, dobara boliye")
-        }
-    }
-
-    private fun evalSimple(str: String): Double {
-        return object : Any() {
-            var pos = -1
-            var ch = 0
-
-            fun nextChar() {
-                ch = if (++pos < str.length) str[pos].code else -1
-            }
-
-            fun eat(charToEat: Int): Boolean {
-                while (ch == ' '.code) nextChar()
-                if (ch == charToEat) {
-                    nextChar()
-                    return true
+            val numbers = Regex("\\d+(\\.\\d+)?").findAll(spokenText).map { it.value.toDouble() }.toList()
+            if (numbers.size >= 2) {
+                val n1 = numbers[0]
+                val n2 = numbers[1]
+                val lower = spokenText.lowercase(Locale.ROOT)
+                val res = when {
+                    lower.contains("plus") || lower.contains("+") || lower.contains("jod") -> n1 + n2
+                    lower.contains("minus") || lower.contains("-") || lower.contains("ghata") -> n1 - n2
+                    lower.contains("multiply") || lower.contains("guna") || lower.contains("×") || lower.contains("x") -> n1 * n2
+                    lower.contains("divide") || lower.contains("bhag") || lower.contains("÷") -> if (n2 != 0.0) n1 / n2 else 0.0
+                    else -> n1 + n2
                 }
-                return false
+                val resultStr = if (res % 1.0 == 0.0) res.toLong().toString() else String.format("%.2f", res)
+                tvDisplay.text = resultStr
+                currentInput = resultStr
+                isNewOp = true
+                speakOut("Jawab hai $resultStr")
             }
-
-            fun parse(): Double {
-                nextChar()
-                val x = parseExpression()
-                if (pos < str.length) throw RuntimeException("Unexpected: " + ch.toChar())
-                return x
-            }
-
-            fun parseExpression(): Double {
-                var x = parseTerm()
-                while (true) {
-                    x = when {
-                        eat('+'.code) -> x + parseTerm()
-                        eat('-'.code) -> x - parseTerm()
-                        else -> return x
-                    }
-                }
-            }
-
-            fun parseTerm(): Double {
-                var x = parseFactor()
-                while (true) {
-                    x = when {
-                        eat('*'.code) -> x * parseFactor()
-                        eat('/'.code) -> x / parseFactor()
-                        else -> return x
-                    }
-                }
-            }
-
-            fun parseFactor(): Double {
-                if (eat('+'.code)) return parseFactor()
-                if (eat('-'.code)) return -parseFactor()
-                val startPos = pos
-                while (ch in '0'.code..'9'.code || ch == '.'.code) nextChar()
-                return str.substring(startPos, pos).toDouble()
-            }
-        }.parse()
-    }
-
-    private fun formatNumber(value: Double): String {
-        return if (value % 1.0 == 0.0) {
-            value.toLong().toString()
-        } else {
-            String.format(Locale.US, "%.2f", value)
-        }
-    }
-
-    private fun speak(text: String) {
-        if (isTtsReady) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
         }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = tts.setLanguage(Locale("hi", "IN"))
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.language = Locale.getDefault()
-            }
-            isTtsReady = true
+            tts?.language = Locale("hi", "IN")
         }
     }
 
+    private fun speakOut(text: String) {
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
+    }
+
     override fun onDestroy() {
-        if (::tts.isInitialized) {
-            tts.stop()
-            tts.shutdown()
-        }
+        tts?.stop()
+        tts?.shutdown()
         super.onDestroy()
     }
 }
