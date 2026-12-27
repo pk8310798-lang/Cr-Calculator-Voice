@@ -17,6 +17,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
+_<activity android:name=".KgGramActivity" android:exported="false" />
     </application>
 </manifest>
